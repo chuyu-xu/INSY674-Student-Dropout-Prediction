@@ -1,8 +1,8 @@
 """Traffic simulator (owner: C).
 
-Sends unseen test-split students to the API, with their true label so the
-monitor can compute model quality. ``--drift`` shifts the inputs to mimic
-a weaker cohort.
+Sends unseen test-split students to the API with known labels for normal
+traffic. ``--drift`` shifts inputs to mimic a weaker cohort; these synthetic
+records have unknown outcomes and are sent without ground truth.
 
     PYTHONPATH=src python -m dropout.simulate --api-url http://localhost:8000
     PYTHONPATH=src python -m dropout.simulate --drift --drift-strength 1.0
@@ -42,7 +42,7 @@ def build_requests(drift: bool, strength: float, n: int, seed: int) -> list[dict
     if drift:
         X = inject_drift(X, strength)
     return [
-        {"features": row, "ground_truth": label}
+        {"features": row, "ground_truth": None if drift else label}
         for row, label in zip(X.to_dict(orient="records"), y, strict=True)
     ]
 
