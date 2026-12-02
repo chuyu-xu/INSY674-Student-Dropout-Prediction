@@ -1,11 +1,13 @@
 """Prefect training pipeline (owner: E).
 
 load data -> validate -> (optionally) add labeled production data
--> train and track candidates in MLflow -> register the best model.
+-> train and track candidates in MLflow -> register the deployment model.
 
 Run once:            PYTHONPATH=src python -m dropout.pipeline
-Retrain with logs:   PYTHONPATH=src python -m dropout.pipeline --include-feedback
-The drift monitor calls ``training_flow(include_feedback=True, reason="drift")``.
+Manual real feedback: PYTHONPATH=src python -m dropout.pipeline --include-feedback
+The drift monitor calls ``training_flow(include_feedback=False, reason="drift")``.
+Simulator logs contain held-out students and must not enter automatic retraining.
+Only use the feedback option with independently collected, labeled production data.
 """
 
 from __future__ import annotations
@@ -68,14 +70,19 @@ def training_flow(include_feedback: bool = False, reason: str = "manual") -> dic
 
     result = train_and_register(df, feedback, reason)
     best = result["best"]
+    registered = result["registered"]
     logger.info(
-        "Best model %s (cv macro F1 %.4f), registered as version %s",
-        best["name"],
-        best["cv_macro_f1_mean"],
+        "Best CV model %s (macro F1 %.4f)", best["name"], best["cv_macro_f1_mean"]
+    )
+    logger.info(
+        "Registered deployment model %s (cv macro F1 %.4f) as version %s",
+        registered["name"],
+        registered["cv_macro_f1_mean"],
         result["version"],
     )
     return {
-        "best_model": best["name"],
+        "best_cv_model": best["name"],
+        "registered_model": registered["name"],
         "version": result["version"],
         "n_extra": n_extra,
     }
