@@ -38,7 +38,9 @@ def trigger_retraining() -> bool:
     try:
         from dropout.pipeline import training_flow
 
-        training_flow(include_feedback=True, reason="drift")
+        # Simulator logs originate from the held-out evaluation split.
+        # Keep that split independent of automatic retraining.
+        training_flow(include_feedback=False, reason="drift")
         return True
     except Exception as exc:  # keep monitoring even if retraining fails
         print(f"Retraining failed: {exc}")
