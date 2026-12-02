@@ -94,7 +94,8 @@ def model_quality(current: pd.DataFrame) -> dict:
             "accuracy": float(quality["accuracy"]),
             "macro_f1": float(quality["f1"]),
         }
-    except Exception:
+    except Exception as exc:
+        print(f"Evidently quality calculation failed: {exc}; using scikit-learn")
         return {
             "accuracy": accuracy_score(labeled["target"], labeled["prediction"]),
             "macro_f1": f1_score(
