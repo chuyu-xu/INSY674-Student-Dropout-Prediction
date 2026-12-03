@@ -1,0 +1,10 @@
+# Load dashboard JSON files from the repo (owner: A).
+apiVersion: 1
+
+providers:
+  - name: dropout
+    folder: Dropout Monitoring
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/dashboards
