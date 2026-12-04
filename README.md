@@ -210,7 +210,7 @@ labels. The share of drifted features stays between 0% and 8%, well below the 0.
 threshold, the drift status is *No drift*, and no retraining is triggered. The model
 quality panel shows accuracy around 72–74% and macro F1 around 63–67% on this traffic.
 
-![Grafana dashboard under normal traffic](docs/images/grafana-normal.jpg)
+![Grafana dashboard under normal traffic](docs/images/ae6468676bc803904200d29d26d50432.jpg)
 
 **After drift is injected** with `DRIFT=true docker compose up -d simulator`. Within a
 few minutes the share of drifted features rises to about 30%, above the 0.2 threshold
@@ -219,7 +219,7 @@ triggers a retraining run of the Prefect flow. The predicted class mix shifts to
 *Dropout*, as expected for a weaker cohort. The model quality line stops because
 drifted requests carry no true labels.
 
-![Grafana dashboard after drift is injected](docs/images/grafana-drift.jpg)
+![Grafana dashboard after drift is injected](docs/images/cdef286d792bd2c4440584202c2a600b.jpg)
 
 **Tuning the drift window.** In our first full run the monitor compared only the
 latest 300 predictions with the training data. With high-cardinality categorical
