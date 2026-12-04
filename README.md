@@ -10,9 +10,9 @@ registry, a containerized API and web frontend, and monitoring that detects
 data drift and triggers retraining. The sections after this one document the
 INSY 674 model-development phase.
 
-**Current stage:** the shared repository, CI, and MLflow experiment tracking and
-model registry are in place. Docker, Prefect, serving, and monitoring are being
-added through feature-branch PRs.
+**Current stage:** all components are implemented and merged: `docker compose up`
+starts the full stack (training, registry, API, frontend, simulator, drift monitor,
+Prometheus and Grafana), and the monitoring screenshots below come from a full run.
 
 ### Problem
 
@@ -79,10 +79,12 @@ where the drift monitor reads it.
 
 ### Run it locally
 
-> **Status:** the Docker stack (`docker-compose.yml`, `.env.example`) is being added in the
-> Docker/CD PR. The commands below will work once that PR and the service PRs are merged.
+Requirements: Docker Desktop (Apple Silicon or Intel build matching your Mac).
 
-Requirements: Docker Desktop.
+The first start takes about 10–20 minutes: images are built, the trainer runs the
+Prefect flow and registers the model, and only then does the API start. The drift
+monitor waits for 1,000 logged predictions (about 4 minutes of simulated traffic)
+before its first check.
 
 ```bash
 cp .env.example .env              # then change the passwords in .env
@@ -199,11 +201,33 @@ Latest local execution results:
 | `test_frontend.py` | The form calls the API and shows results or friendly errors |
 | `test_drift.py` | Injected drift is detected; retraining respects the cooldown |
 | `test_monitoring_config.py` | Dashboards and alerts match the monitor's drift threshold |
-| `integration/test_api_container.py` | Starts the API container in CI and sends it real requests |
+| `integration/test_registered_api.py` | Builds the API container in CI and sends it real requests with the registered ensemble and PostgreSQL |
 
 ### Monitoring screenshots
 
-_To be added: dashboard under normal traffic, and after drift is injected._
+**Normal traffic.** The simulator sends unseen test-split students with their true
+labels. The share of drifted features stays between 0% and 8%, well below the 0.2
+threshold, the drift status is *No drift*, and no retraining is triggered. The model
+quality panel shows accuracy around 72–74% and macro F1 around 63–67% on this traffic.
+
+![Grafana dashboard under normal traffic](docs/images/ae6468676bc803904200d29d26d50432.jpg)
+
+**After drift is injected** with `DRIFT=true docker compose up -d simulator`. Within a
+few minutes the share of drifted features rises to about 30%, above the 0.2 threshold
+of the *Data drift detected* alert; the drift status turns to *DRIFT* and the monitor
+triggers a retraining run of the Prefect flow. The predicted class mix shifts toward
+*Dropout*, as expected for a weaker cohort. The model quality line stops because
+drifted requests carry no true labels.
+
+![Grafana dashboard after drift is injected](docs/images/cdef286d792bd2c4440584202c2a600b.jpg)
+
+**Tuning the drift window.** In our first full run the monitor compared only the
+latest 300 predictions with the training data. With high-cardinality categorical
+features such as parents' occupations and course, sampling noise alone pushed 20–40%
+of features over Evidently's per-feature threshold, so normal traffic was flagged as
+drift. Raising the window to 1,000 predictions (`MONITOR_WINDOW` and
+`MONITOR_MIN_ROWS` in `docker-compose.yml`) brought normal traffic down to 0–8%
+while injected drift stays at about 30%.
 
 ### Git workflow
 
@@ -214,6 +238,17 @@ _To be added: dashboard under normal traffic, and after drift is injected._
 
 Never commit secrets: keep them in `.env` (git-ignored) and use GitHub Actions
 secrets in CI.
+
+### Team
+
+| Member | GitHub | Role |
+|---|---|---|
+| Chuyu Xu | [@chuyu-xu](https://github.com/chuyu-xu) | A: architecture diagram, README, Prometheus and Grafana monitoring |
+| Yuejia (Sophie) Zeng | [@yuejia-zeng](https://github.com/yuejia-zeng) | B: FastAPI model API and Flask frontend |
+| Rui Yang | [@RuiYang0622](https://github.com/RuiYang0622) | C: traffic simulator, Evidently drift detection, PostgreSQL logging |
+| Yawen Zhang | [@EvaXZhang](https://github.com/EvaXZhang) | D: MLflow experiment tracking and model registry |
+| Mini Zhang | [@minizhang6017](https://github.com/minizhang6017) | E: Prefect training pipeline and retraining flow |
+| Ziru Xu | [@Ziru-Xu](https://github.com/Ziru-Xu) | F: CI, data validation and preprocessing, Docker Compose, CD |
 
 ## Project Objective
 

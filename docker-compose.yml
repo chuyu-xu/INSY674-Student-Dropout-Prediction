@@ -111,6 +111,9 @@ services:
     command: ["python", "-m", "dropout.monitor"]
     environment:
       <<: *ml-env
+      # Compare the latest 1,000 predictions with the training data. A 300-row
+      # window let sampling noise in high-cardinality categorical features flag
+      # normal traffic as drift.
       MONITOR_WINDOW: "1000"
       MONITOR_MIN_ROWS: "1000"
     depends_on:
