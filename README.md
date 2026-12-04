@@ -203,6 +203,35 @@ Latest local execution results:
 | `test_monitoring_config.py` | Dashboards and alerts match the monitor's drift threshold |
 | `integration/test_registered_api.py` | Builds the API container in CI and sends it real requests with the registered ensemble and PostgreSQL |
 
+### Full-stack run screenshots
+
+These screenshots come from one full run of `docker compose up`.
+
+**Prefect orchestration.** The `dropout-training` flow runs three tasks in order:
+load the dataset, validate it, then train and register the model. It trained on the
+4,424 base rows and registered the soft-voting ensemble as a new model version.
+Every candidate model, including the random forests, is logged to MLflow, so the
+cross-validation scores can be compared there.
+
+![Prefect dropout-training flow run](docs/images/prefect-training-run.jpg)
+
+**Model versions in MLflow.** Each training run, including retraining triggered by
+drift, registers a new version of `dropout-model`. The API always serves the version
+that holds the `@champion` alias.
+
+![MLflow registry with nine versions of dropout-model](docs/images/mlflow-registry-versions.jpg)
+
+**Input validation.** The frontend sends the form to the API, which checks every
+field against its allowed range before predicting. An admission grade of 999 is
+rejected with a clear message instead of reaching the model.
+
+![Frontend rejecting an out-of-range admission grade](docs/images/frontend-input-validation.jpg)
+
+**Prometheus scraping.** Prometheus scrapes the API's `/metrics` endpoint every five
+seconds; both targets are up. Grafana reads these metrics for the dashboard below.
+
+![Prometheus targets page with the API target up](docs/images/prometheus-targets.jpg)
+
 ### Monitoring screenshots
 
 **Normal traffic.** The simulator sends unseen test-split students with their true
