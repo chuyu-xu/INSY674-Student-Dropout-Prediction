@@ -24,7 +24,7 @@ groups:
               rawQuery: true
               rawSql: >-
                 SELECT created_at AS time, share_drifted_features AS value
-                FROM drift_metrics WHERE $$__timeFilter(created_at) ORDER BY 1
+                FROM drift_metrics WHERE created_at >= NOW() - INTERVAL '15 minutes' ORDER BY 1
           - refId: B
             datasourceUid: __expr__
             model:
