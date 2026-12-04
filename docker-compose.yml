@@ -111,6 +111,8 @@ services:
     command: ["python", "-m", "dropout.monitor"]
     environment:
       <<: *ml-env
+      MONITOR_WINDOW: "1000"
+      MONITOR_MIN_ROWS: "1000"
     depends_on:
       api:
         condition: service_healthy
